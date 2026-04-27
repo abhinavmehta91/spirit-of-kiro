@@ -9,16 +9,22 @@ import {
   PhysicsType
 } from '../utils/physics';
 
+// Maximum delta time allowed per physics step (seconds).
+// Caps the spike that occurs when the browser resumes after a tab switch.
+const MAX_DELTA_TIME = 1 / 20; // 50 ms
+
 export class PhysicsSystem {
   private objects: Ref<GameObject[]>;
   private lastTimestamp: number = 0;
   private animationFrameId: number | null = null;
   private hasActivePhysics: Ref<boolean>;
+  private wasRunningWhenHidden: boolean = false;
 
   private physicsObjects = computed(() => this.objects.value.filter(obj => obj.physics))
   private walls = computed(() => this.objects.value.filter(obj => obj.physics && obj.physics.mass == Infinity))
   private activeObjects = computed(() => this.physicsObjects.value.filter(obj => obj.physics && obj.physics.active == true))
   private gameStore;
+  private visibilityChangeHandler: () => void;
 
   constructor(objects: Ref<GameObject[]>, hasActivePhysics: Ref<boolean>) {
     this.objects = objects;
@@ -26,6 +32,20 @@ export class PhysicsSystem {
     this.lastTimestamp = performance.now();
     const self = this;
     this.gameStore = useGameStore();
+
+    // Pause the physics loop while the tab is hidden to avoid wasted computation
+    // and prevent a large delta spike on resume. The loop is only restarted if
+    // it was actually running when the tab was hidden.
+    this.visibilityChangeHandler = () => {
+      if (document.hidden) {
+        self.wasRunningWhenHidden = self.animationFrameId !== null;
+        self.stop();
+      } else if (self.wasRunningWhenHidden) {
+        self.wasRunningWhenHidden = false;
+        self.start();
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityChangeHandler);
 
     // Watch activeObjects to control physics loop
     watch(this.activeObjects, (newActiveObjects) => {
@@ -58,9 +78,16 @@ export class PhysicsSystem {
     }
   }
 
+  destroy() {
+    this.stop();
+    document.removeEventListener('visibilitychange', this.visibilityChangeHandler);
+  }
+
   private update(timestamp: number) {
-    // Calculate delta time in seconds
-    const deltaTime = (timestamp - this.lastTimestamp) / 1000;
+    // Calculate delta time in seconds, capped to prevent physics explosions
+    // after the browser resumes from a background/hidden state.
+    const rawDelta = (timestamp - this.lastTimestamp) / 1000;
+    const deltaTime = Math.min(rawDelta, MAX_DELTA_TIME);
     this.lastTimestamp = timestamp;
     
     // Update physics for all objects

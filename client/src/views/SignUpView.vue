@@ -29,7 +29,7 @@
               v-model="password" 
               required
               autocomplete="new-password"
-              @input="validatePassword"
+              @input="onPasswordInput"
             />
             <div class="password-requirements">
               <div class="requirement" :class="{ met: passwordValidation.length }">
@@ -76,6 +76,7 @@
 import { ref, onUnmounted, onMounted, computed } from 'vue'
 import { useGameStore } from '../stores/game'
 import { useRouter } from 'vue-router'
+import { validatePassword, type PasswordValidation } from '../utils/auth-validation'
 
 const gameStore = useGameStore()
 const router = useRouter()
@@ -92,11 +93,8 @@ const setupListeners = () => {
   // Remove any existing listeners first
   removeListeners();
   
-  successListenerId = gameStore.addEventListener('signup_success', (data) => {
-    if (data && data.userId) {
-      gameStore.userId = data.userId
-    }
-    router.push('/play')
+  successListenerId = gameStore.addEventListener('signup_verify_required', (data) => {
+    router.push({ name: 'verify-email', state: { email: data.email } })
     removeListeners();
   })
   
@@ -109,7 +107,7 @@ const setupListeners = () => {
 // Cleanup event listeners
 const removeListeners = () => {
   if (successListenerId) {
-    gameStore.removeEventListener('signup_success', successListenerId)
+    gameStore.removeEventListener('signup_verify_required', successListenerId)
     successListenerId = null;
   }
   if (failureListenerId) {
@@ -134,15 +132,8 @@ const openGuide = () => {
   window.open('https://kiro.dev/docs/guides/learn-by-playing/', '_blank')
 }
 
-const validatePassword = () => {
-  const pass = password.value
-  passwordValidation.value = {
-    length: pass.length >= 8,
-    lowercase: /[a-z]/.test(pass),
-    uppercase: /[A-Z]/.test(pass),
-    number: /[0-9]/.test(pass),
-    symbol: /[!@#$%^&*(),.?":{}|<>]/.test(pass)
-  }
+const onPasswordInput = () => {
+  passwordValidation.value = validatePassword(password.value)
 }
 
 const handleSubmit = async () => {

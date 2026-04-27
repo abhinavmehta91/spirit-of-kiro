@@ -46,7 +46,7 @@ export async function signupUser(socket: WebSocket, user: any): Promise<void> {
   const event = await once(socket, 'message');
   const data = eventToData(event);
 
-  if (data.type !== 'signup_success') {
+  if (data.type !== 'signup_verify_required') {
     console.error('Failed to signup user: ', data);
     process.exit(1);
   }

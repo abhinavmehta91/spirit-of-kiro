@@ -327,6 +327,20 @@ export class SocketSystem {
     this.ws.value.send(JSON.stringify(message))
   }
 
+  startBattle(equippedItemIds: string[]) {
+    if (!this.ws.value || !this.isAuthenticated.value) {
+      console.error('Cannot start battle: not connected or not authenticated')
+      return
+    }
+
+    const message = {
+      type: 'start-battle',
+      body: { equippedItemIds }
+    }
+
+    this.ws.value.send(JSON.stringify(message))
+  }
+
   /**
    * Schedule a reconnection attempt with exponential backoff
    */

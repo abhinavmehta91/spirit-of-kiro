@@ -86,4 +86,31 @@ export interface BuyDiscardedMessage {
     };
 }
 
-export type WebSocketMessage = SignupMessage | SigninMessage | PullItemMessage | ListInventoryMessage | DiscardItemMessage | MoveItemMessage | UseSkillMessage | SellItemMessage | FetchPersonaMessage | PeekDiscardedMessage | BuyDiscardedMessage;
+export interface VerifyEmailMessage {
+  type: 'verify-email';
+  body: { email: string; code: string };
+}
+
+export interface ResendVerificationCodeMessage {
+  type: 'resend-verification-code';
+  body: { email: string };
+}
+
+export interface ForgotPasswordMessage {
+  type: 'forgot-password';
+  body: { email: string };
+}
+
+export interface ResetPasswordMessage {
+  type: 'reset-password';
+  body: { email: string; code: string; newPassword: string };
+}
+
+export interface StartBattleMessage {
+  type: 'start-battle';
+  body: {
+    equippedItemIds: string[]; // 1–3 items to equip as weapons/armor
+  };
+}
+
+export type WebSocketMessage = SignupMessage | SigninMessage | PullItemMessage | ListInventoryMessage | DiscardItemMessage | MoveItemMessage | UseSkillMessage | SellItemMessage | FetchPersonaMessage | PeekDiscardedMessage | BuyDiscardedMessage | VerifyEmailMessage | ResendVerificationCodeMessage | ForgotPasswordMessage | ResetPasswordMessage | StartBattleMessage;

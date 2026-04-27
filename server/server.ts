@@ -12,8 +12,13 @@ import handleSellItem from './handlers/sell-item';
 import handleFetchPersona from './handlers/fetch-persona';
 import handlePeekDiscarded from './handlers/peek-discarded';
 import handleBuyDiscarded from './handlers/buy-discarded';
+import handleVerifyEmail from './handlers/verify-email';
+import handleResendVerificationCode from './handlers/resend-verification-code';
+import handleForgotPassword from './handlers/forgot-password';
+import handleResetPassword from './handlers/reset-password';
+import handleStartBattle from './handlers/start-battle';
 import { formatMessage } from './utils/message';
-import { WebSocketMessage, SignupMessage, SigninMessage, PullItemMessage, ListInventoryMessage, DiscardItemMessage, MoveItemMessage, UseSkillMessage, SellItemMessage, FetchPersonaMessage, PeekDiscardedMessage, BuyDiscardedMessage, ConnectionState } from './types';
+import { WebSocketMessage, SignupMessage, SigninMessage, PullItemMessage, ListInventoryMessage, DiscardItemMessage, MoveItemMessage, UseSkillMessage, SellItemMessage, FetchPersonaMessage, PeekDiscardedMessage, BuyDiscardedMessage, VerifyEmailMessage, ResendVerificationCodeMessage, ForgotPasswordMessage, ResetPasswordMessage, StartBattleMessage, ConnectionState } from './types';
 import * as config from './config';
 
 interface WebSocketData {
@@ -141,6 +146,26 @@ export default {
           break;
         case 'buy-discarded':
           result = await handleBuyDiscarded(ws.data.state, data as BuyDiscardedMessage);
+          ws.send(formatMessage(result.type, result.body));
+          break;
+        case 'verify-email':
+          result = await handleVerifyEmail(ws.data.state, data as VerifyEmailMessage);
+          ws.send(formatMessage(result.type, result.body));
+          break;
+        case 'resend-verification-code':
+          result = await handleResendVerificationCode(ws.data.state, data as ResendVerificationCodeMessage);
+          ws.send(formatMessage(result.type, result.body));
+          break;
+        case 'forgot-password':
+          result = await handleForgotPassword(ws.data.state, data as ForgotPasswordMessage);
+          ws.send(formatMessage(result.type, result.body));
+          break;
+        case 'reset-password':
+          result = await handleResetPassword(ws.data.state, data as ResetPasswordMessage);
+          ws.send(formatMessage(result.type, result.body));
+          break;
+        case 'start-battle':
+          result = await handleStartBattle(ws.data.state, data as StartBattleMessage, ws);
           ws.send(formatMessage(result.type, result.body));
           break;
         default:

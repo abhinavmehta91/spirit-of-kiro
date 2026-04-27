@@ -142,6 +142,7 @@ const handleDropItem = (data: any) => {
     col: props.col,
     width: 1,
     depth: 1,
+    interactive: true,
     props: {
       itemId: heldItemId.value,
       pickedUp: true
@@ -319,10 +320,19 @@ let itemPickupListenerId: string;
 let itemDiscardedListenerId: string;
 let dropItemListenerId: string;
 
+// Clear pressed keys when the player tabs away so held movement keys don't
+// accumulate and send the character flying when the tab is restored.
+const handleVisibilityChange = () => {
+  if (document.hidden) {
+    clearPressedKeys();
+  }
+};
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
   window.addEventListener('blur', clearPressedKeys);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
   
   // Listen for item pickup events
   itemPickupListenerId = gameStore.addEventListener('item-pickup', handleItemPickup);
@@ -338,6 +348,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown);
   window.removeEventListener('keyup', handleKeyUp);
   window.removeEventListener('blur', clearPressedKeys);
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
   pressedKeys.value.clear();
   
   // Remove event listeners

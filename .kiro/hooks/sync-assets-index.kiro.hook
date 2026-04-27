@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Sync Assets Index",
+  "description": "When a new file is created in the client assets folder, prompt the agent to update client/src/assets/index.ts to export the new asset",
+  "version": "1",
+  "when": {
+    "type": "fileCreated",
+    "patterns": [
+      "client/src/assets/**/*"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A new file was created in the client/src/assets folder. Please review client/src/assets/index.ts and update it to include an appropriate export or import for the newly created asset file, following the existing patterns in that file."
+  }
+}

@@ -89,6 +89,7 @@ export const useGameStore = defineStore('game', () => {
     buyDiscarded: socketSystem.buyDiscarded.bind(socketSystem),
     reconnect: socketSystem.reconnect.bind(socketSystem),
     cleanup: socketSystem.cleanup.bind(socketSystem),
+    startBattle: socketSystem.startBattle.bind(socketSystem),
 
     // Game item actions (getting items is done using the reactive itemsById prop)
     upsertItem: itemSystem.upsertItem.bind(itemSystem),

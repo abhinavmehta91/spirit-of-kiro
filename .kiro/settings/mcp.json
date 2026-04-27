@@ -1,0 +1,41 @@
+{
+  "mcpServers": {
+    "memory": {
+      "enabled": true,
+      "command": "podman",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-v",
+        "memories:/memories",
+        "--env",
+        "MEMORY_FILE_PATH=/memories/memory.json",
+        "mcp/memory"
+      ],
+      "autoApprove": [
+        "create_entities",
+        "create_relations",
+        "add_observations",
+        "delete_entities",
+        "delete_observations",
+        "delete_relations",
+        "read_graph",
+        "search_nodes",
+        "open_nodes"
+      ]
+    },
+    "sequentialthinking": {
+      "command": "podman",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "mcp/sequentialthinking"
+      ],
+      "autoApprove": [
+        "sequentialthinking"
+      ]
+    }
+  }
+}

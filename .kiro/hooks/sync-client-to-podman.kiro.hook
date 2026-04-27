@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Sync Files to Podman",
+  "description": "After Kiro writes a file, copies it into the appropriate running container so changes are picked up immediately.",
+  "version": "1",
+  "when": {
+    "type": "postToolUse",
+    "toolTypes": ["write"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file was just written. Check the file path and run the appropriate podman cp command:\n- If the path starts with 'client/' → run: podman cp <filepath> client:/app/<path-without-client-prefix>\n  Example: client/src/views/HomeView.vue → podman cp client/src/views/HomeView.vue client:/app/src/views/HomeView.vue\n- If the path starts with 'server/' → run: podman cp <filepath> server:/app/<path-without-server-prefix>\n  Example: server/llm/prompts.ts → podman cp server/llm/prompts.ts server:/app/llm/prompts.ts\n- Otherwise do nothing.\nOnly run the podman cp command. Do not do anything else."
+  }
+}

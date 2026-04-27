@@ -10,6 +10,7 @@ export interface GameObject {
   width?: number
   height?: number
   depth?: number
+  interactive?: boolean
   playerIsNear?: boolean
   physics?: PhysicsProperties
   props: any
@@ -66,9 +67,15 @@ export class GameObjectSystem {
       }
     })
 
-    // Find the closest object based on tile distance
+    // Find the closest interactive object based on tile distance
     this.objects.value.forEach(obj => {
       if (obj.id === 'player') {
+        return
+      }
+
+      // Skip non-interactive objects (e.g. walls, fields) so they never
+      // steal the interact prompt from a nearby chest, dispenser, etc.
+      if (!obj.interactive) {
         return
       }
 

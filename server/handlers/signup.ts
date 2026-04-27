@@ -2,7 +2,6 @@ import { SignupMessage, ConnectionState } from '../types';
 import { COGNITO_CONFIG } from '../config';
 import { 
   SignUpCommand, 
-  AdminConfirmSignUpCommand,
   CognitoIdentityProviderClient 
 } from '@aws-sdk/client-cognito-identity-provider';
 
@@ -50,26 +49,11 @@ export default async function handleSignup(state: ConnectionState, data: SignupM
       ]
     });
 
-    const signUpResult = await cognitoClient.send(signUpCommand);
-
-    // Then, automatically confirm the user
-    const confirmCommand = new AdminConfirmSignUpCommand({
-      UserPoolId: COGNITO_CONFIG.userPoolId,
-      Username: username
-    });
-
-    await cognitoClient.send(confirmCommand);
-
-    state.userId = signUpResult.UserSub;
-    state.username = username;
+    await cognitoClient.send(signUpCommand);
 
     return {
-      type: "signup_success",
-      body: { 
-        username, 
-        userId: signUpResult.UserSub,
-        userConfirmed: true
-      }
+      type: "signup_verify_required",
+      body: { email: username }
     };
   } catch (error: any) {
     return {

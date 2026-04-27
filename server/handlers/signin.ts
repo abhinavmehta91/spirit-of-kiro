@@ -2,7 +2,7 @@ import { SigninMessage, ConnectionState } from '../types';
 import { COGNITO_CONFIG } from '../config';
 import { InitiateAuthCommand, GetUserCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 
-const cognitoClient = new CognitoIdentityProviderClient({
+const defaultCognitoClient = new CognitoIdentityProviderClient({
   region: COGNITO_CONFIG.region
 });
 
@@ -11,7 +11,11 @@ interface SigninResponse {
   body?: any;
 }
 
-export default async function handleSignin(state: ConnectionState, data: SigninMessage): Promise<SigninResponse> {
+export default async function handleSignin(
+  state: ConnectionState,
+  data: SigninMessage,
+  cognitoClient: Pick<CognitoIdentityProviderClient, 'send'> = defaultCognitoClient
+): Promise<SigninResponse> {
   try {
     const { username, password } = data.body;
 

@@ -4,6 +4,7 @@ import dispenserImage from '../assets/chute.png';
 import panel from '../assets/panel-background.png';
 import { useGameStore } from '../stores/game';
 import GameItem from './GameItem.vue';
+import InteractPrompt from './InteractPrompt.vue';
 
 const props = defineProps<{
   id: string,
@@ -91,6 +92,7 @@ function spawnItemGameObject(data: any) {
       width: 1,
       depth: 1,
       height: 1,
+      interactive: true,
       props: { 
         itemId,
         pickedUp: isFromInventory // Set pickedUp flag to true for items from inventory, false for newly generated items
@@ -150,7 +152,7 @@ onUnmounted(() => {
     height: `${depth * tileSize}px`,
     border: gameStore.debug ? '1px solid red': 'none'
   }">
-    <div v-if="playerIsNear && !isPulling" class="interact-prompt">E</div>
+    <InteractPrompt :show="playerIsNear && !isPulling" :tile-size="tileSize" />
     <img 
       :src="panel" 
       :style="{

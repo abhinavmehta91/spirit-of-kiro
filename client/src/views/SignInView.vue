@@ -40,6 +40,10 @@
             Login
           </button>
 
+          <router-link to="/forgot-password" class="toggle-button">
+            Forgot Password?
+          </router-link>
+
           <router-link to="/signup" class="toggle-button">
             Need an account? Sign Up
           </router-link>

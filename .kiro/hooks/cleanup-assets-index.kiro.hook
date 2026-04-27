@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Cleanup Assets Index",
+  "description": "When a file is deleted from the client assets folder, prompt the agent to remove the corresponding reference from client/src/assets/index.ts",
+  "version": "1",
+  "when": {
+    "type": "fileDeleted",
+    "patterns": [
+      "client/src/assets/**/*"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file was deleted from the client/src/assets folder. Please review client/src/assets/index.ts and remove any import or export references to the deleted file, keeping the rest of the file intact."
+  }
+}

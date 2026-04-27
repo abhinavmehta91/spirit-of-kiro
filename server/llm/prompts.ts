@@ -2,6 +2,11 @@ import { randomInspiration } from './word-lists';
 import { invoke, invokeStream } from './model';
 import yaml from 'js-yaml';
 
+// Strip markdown code fences (```yaml ... ``` or ``` ... ```) if the LLM wraps its output in them
+function stripYamlFence(content: string): string {
+  return content.replace(/^```(?:yaml)?\s*\n?/, '').replace(/\n?```\s*$/, '');
+}
+
 // Generates a random item that might be found in a scrapyard.
 export const generateItems = async function (itemCount: number): Promise<any> {
   const randomItems: string[] = [];
@@ -63,7 +68,7 @@ export const generateItems = async function (itemCount: number): Promise<any> {
 
   const resultMatch = result.match(/<RESULT>([\s\S]*?)<\/RESULT>/);
   const resultContent = resultMatch ? resultMatch[1].trim() : result;
-  return yaml.load(resultContent);
+  return yaml.load(stripYamlFence(resultContent));
 };
 
 // The only properties that the LLM should be seeing.
@@ -195,7 +200,7 @@ export const appraiseItem = async function (item: any): Promise<any> {
 
   const resultMatch = result.match(/<RESULT>([\s\S]*?)<\/RESULT>/);
   const resultContent = resultMatch ? resultMatch[1].trim() : result;
-  return yaml.load(resultContent);
+  return yaml.load(stripYamlFence(resultContent));
 };
 
 // Interface for streaming skill use callbacks
@@ -330,8 +335,8 @@ export const useSkillStream = async function (
     try {
       result = {
         story: storyContent,
-        tool: toolContent ? yaml.load(toolContent) : null,
-        outputItems: outputItems.map(item => yaml.load(item)),
+        tool: toolContent ? yaml.load(stripYamlFence(toolContent)) : null,
+        outputItems: outputItems.map(item => yaml.load(stripYamlFence(item))),
         removedItemIds: removedItemIds
       };
     } catch (e) {
@@ -388,7 +393,7 @@ export const useSkillStream = async function (
       outputItems.push(itemYaml); // Store the output item YAML
       if (callbacks.onOutputItem) {
         try {
-          const item = yaml.load(itemYaml);
+          const item = yaml.load(stripYamlFence(itemYaml));
           // Convert short IDs back to original IDs before callback
           const itemWithOriginalIds = replaceWithOriginalIds(item, shortIdToId);
           callbacks.onOutputItem(itemWithOriginalIds);
@@ -419,6 +424,197 @@ export const useSkillStream = async function (
     // try to extract any partial tags or remaining content
     if (isFinal && buffer.trim()) {
       console.log('Remaining buffer content:', buffer);
+    }
+  }
+};
+
+// Interface for streaming battle callbacks
+export interface BattleStreamCallbacks {
+  onMonster?: (monster: any) => void;
+  onNarrativeChunk?: (chunk: string) => void;
+  onOutcome?: (outcome: any) => void;
+  onComplete?: () => void;
+}
+
+// Simulate a battle between a player's equipped items and an AI-generated monster
+export const simulateBattleStream = async function (
+  equippedItems: any[],
+  callbacks: BattleStreamCallbacks
+): Promise<void> {
+  const filteredItems = equippedItems.map(filterItemProperties);
+
+  // Calculate a rough power score from item values to calibrate monster difficulty
+  const totalValue = filteredItems.reduce((sum, item) => sum + (item.value || 0), 0);
+
+  const prompt = {
+    system: [
+      {
+        text: `
+          You are the dramatic narrator of an epic battle in a fantasy crafting game.
+          A player has equipped their crafted items and sent their champion to fight a monster.
+
+          Your job is to:
+          1. Generate a monster that is appropriately challenging given the player's equipment
+          2. Write a dramatic, entertaining battle narrative
+          3. Determine the outcome based on the items' combined power, materials, and skills
+
+          Structure your response using these XML tags in order:
+
+          <MONSTER>
+          # YAML describing the monster
+          name: A creative monster name
+          description: 2-3 sentences describing the monster's appearance and demeanor
+          abilities:
+            - A short description of one of its abilities
+            - Another ability
+          power_level: An integer 1-100 representing its strength
+          weakness: A short description of what it's weak against
+          </MONSTER>
+
+          <BATTLE_NARRATIVE>
+          Write a vivid, exciting 4-6 paragraph battle narrative in second person ("You charge forward...").
+          Reference the specific items the player equipped and how they're used in combat.
+          Build tension, describe the monster's attacks, and lead to the outcome.
+          </BATTLE_NARRATIVE>
+
+          <OUTCOME>
+          # YAML describing the battle result
+          result: win or lose
+          reason: 1-2 sentences explaining why the player won or lost based on their equipment
+          gold_reward: (only if result is win) An integer gold reward, scaled to monster difficulty
+          loot:
+            # (only if result is win) A new item dropped by the monster, in standard item format:
+            name: Monster loot item name
+            weight: e.g. "1.2 kg"
+            value: A positive integer
+            description: 2-3 sentences about this monster drop
+            color: human readable color
+            icon: short description of item appearance
+            materials: [array, of, materials]
+            damage: Any damage or wear on the item
+            skills:
+              - name: Verb skill name
+                description: Corny adventurous description
+                targets: 0, 1, or 2
+          damage_taken:
+            # (only if result is lose) Describe damage to each equipped item
+            - itemId: the item's id
+              damage: description of the new damage the item sustained
+          </OUTCOME>
+        `
+      },
+      {
+        cachePoint: {
+          type: 'default'
+        }
+      }
+    ],
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            text: `The player's champion enters battle equipped with these items (combined value: ${totalValue}):
+${JSON.stringify(filteredItems, null, 2)}
+
+Generate the monster, battle narrative, and outcome.`
+          }
+        ]
+      }
+    ]
+  };
+
+  let buffer = '';
+  let monsterContent = '';
+  let narrativeContent = '';
+  let outcomeContent = '';
+  let inNarrative = false;
+
+  await invokeStream(
+    prompt,
+    (chunk) => {
+      buffer += chunk;
+
+      // Stream narrative chunks in real-time as they arrive
+      if (inNarrative) {
+        const endTag = buffer.indexOf('</BATTLE_NARRATIVE>');
+        if (endTag !== -1) {
+          // Send the last bit of narrative before the closing tag
+          const lastChunk = buffer.substring(0, endTag);
+          if (lastChunk && callbacks.onNarrativeChunk) {
+            narrativeContent += lastChunk;
+            callbacks.onNarrativeChunk(lastChunk);
+          }
+          buffer = buffer.substring(endTag + '</BATTLE_NARRATIVE>'.length);
+          inNarrative = false;
+        } else {
+          // Keep a small tail in the buffer to avoid splitting the closing tag
+          const safeLength = buffer.length - '</BATTLE_NARRATIVE>'.length;
+          if (safeLength > 0) {
+            const safeChunk = buffer.substring(0, safeLength);
+            narrativeContent += safeChunk;
+            if (callbacks.onNarrativeChunk) {
+              callbacks.onNarrativeChunk(safeChunk);
+            }
+            buffer = buffer.substring(safeLength);
+          }
+        }
+        return;
+      }
+
+      processBattleBuffer();
+    },
+    () => {
+      // Final pass
+      buffer += ' ';
+      processBattleBuffer(true);
+      if (callbacks.onComplete) {
+        callbacks.onComplete();
+      }
+    }
+  );
+
+  function processBattleBuffer(isFinal = false) {
+    // Process <MONSTER> tag
+    const monsterMatch = buffer.match(/<MONSTER>([\s\S]*?)<\/MONSTER>/);
+    if (monsterMatch) {
+      monsterContent = monsterMatch[1].trim();
+      try {
+        const monster = yaml.load(stripYamlFence(monsterContent));
+        if (callbacks.onMonster) {
+          callbacks.onMonster(monster);
+        }
+      } catch (e) {
+        console.error('Error parsing monster YAML:', e);
+      }
+      buffer = buffer.replace(monsterMatch[0], '');
+    }
+
+    // Detect start of narrative
+    const narrativeStart = buffer.indexOf('<BATTLE_NARRATIVE>');
+    if (narrativeStart !== -1 && !inNarrative) {
+      buffer = buffer.substring(narrativeStart + '<BATTLE_NARRATIVE>'.length);
+      inNarrative = true;
+      return;
+    }
+
+    // Process <OUTCOME> tag
+    const outcomeMatch = buffer.match(/<OUTCOME>([\s\S]*?)<\/OUTCOME>/);
+    if (outcomeMatch) {
+      outcomeContent = outcomeMatch[1].trim();
+      try {
+        const outcome = yaml.load(stripYamlFence(outcomeContent));
+        if (callbacks.onOutcome) {
+          callbacks.onOutcome(outcome);
+        }
+      } catch (e) {
+        console.error('Error parsing outcome YAML:', e);
+      }
+      buffer = buffer.replace(outcomeMatch[0], '');
+    }
+
+    if (isFinal && buffer.trim()) {
+      console.log('Battle remaining buffer:', buffer);
     }
   }
 };

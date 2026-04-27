@@ -7,6 +7,7 @@ import Chest from '../components/Chest.vue'
 import PullLever from '../components/PullLever.vue'
 import Garbage from '../components/Garbage.vue'
 import Computer from '../components/Computer.vue'
+import BattleArena from '../components/BattleArena.vue'
 import { PhysicsType } from './physics'
 
 export function setupGameObjects(gameStore: any, gridSize: number) {
@@ -230,6 +231,7 @@ export function setupGameObjects(gameStore: any, gridSize: number) {
     width: 2,
     depth: 1.5,
     height: 3.5, // Helps prevent items getting stuck on top of chest
+    interactive: true,
     physics: {
       active: false,
       angle: 0,
@@ -252,6 +254,7 @@ export function setupGameObjects(gameStore: any, gridSize: number) {
     width: 2.5,
     depth: 3,
     height: 3.5,
+    interactive: true,
     physics: {
       active: false,
       angle: 0,
@@ -274,6 +277,7 @@ export function setupGameObjects(gameStore: any, gridSize: number) {
     width: 2.5,
     depth: 3,
     height: 3,
+    interactive: true,
     physics: {
       active: false,
       angle: 0,
@@ -296,6 +300,7 @@ export function setupGameObjects(gameStore: any, gridSize: number) {
     width: 1.5,
     depth: 1.5,
     height: 0,
+    interactive: true,
     props: {
       pivotPoint: {
         x: 51,
@@ -319,6 +324,7 @@ export function setupGameObjects(gameStore: any, gridSize: number) {
     width: 2,
     depth: 2,
     height: 4,
+    interactive: true,
     props: {}
   })
 
@@ -331,6 +337,31 @@ export function setupGameObjects(gameStore: any, gridSize: number) {
     width: 2.5,
     depth: 1.9,
     height: 4,
+    interactive: true,
+    physics: {
+      active: false,
+      angle: 0,
+      velocity: 0,
+      friction: 1,
+      height: 0,
+      verticalVelocity: 0,
+      bounceStrength: 0,
+      mass: Infinity,
+      physicsType: PhysicsType.Static
+    },
+    props: {}
+  })
+
+  // Add battle arena on the right side, below the chest
+  gameStore.addObject({
+    id: 'battle-arena1',
+    type: BattleArena,
+    row: 13.5,
+    col: 16.5,
+    width: 2.5,
+    depth: 2.5,
+    height: 3,
+    interactive: true,
     physics: {
       active: false,
       angle: 0,
