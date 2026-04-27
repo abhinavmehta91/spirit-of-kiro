@@ -4,7 +4,7 @@
 
 > An infinite crafting workshop game — built as a hands-on learning project for modern AI-assisted development.
 
-I built this project to learn and practise the core techniques that make AI-assisted development reliable and repeatable — not just to ship a game, but to get real, working experience with **spec-driven development**, **steering**, **agent hooks**, **MCP servers**, and **vibe coding** using [Kiro](https://kiro.dev). Over 95% of the code was written by prompting Kiro, with each concept applied in a real, non-trivial codebase.
+I built this project to learn and practise the core techniques that make AI-assisted development reliable and repeatable — not just to ship a game, but to get real, working experience with **spec-driven development**, **steering**, **agent hooks**, **MCP servers**, and **vibe coding** using [Kiro](https://kiro.dev). Over 95% of the code was written by prompting Kiro, with each concept applied in a real, non-trivial codebase. The original game exercise this is based on was created by the Kiro team and can be found [here](https://kiro.dev/docs/guides/learn-by-playing/).
 
 If you want to see what these ideas look like in practice — not in a toy example, but in a full-stack game with WebSockets, AWS Bedrock, DynamoDB, and Cognito — this repo is for you.
 
